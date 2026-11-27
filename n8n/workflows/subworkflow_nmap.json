@@ -1,0 +1,186 @@
+{
+  "name": "Sub-Workflow - Escaneo NMAP",
+  "nodes": [
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8001/scan",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "target",
+              "value": "={{ $json.ip }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "1f6db213-136b-4c2e-b41b-eb56f09a77a4",
+      "name": "Escaneo NMAP",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -240,
+        16
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extrae puertos y servicio detectados por NMAP y los devuelve al padre\nconst respuesta = $input.first().json;\nconst redObjetivo = $('Trigger - Recibe Datos').first().json.ip;\n\nconst puertos = (respuesta.puertos || []).map(p => ({\n  puerto: p.puerto,\n  protocolo: p.protocolo || 'tcp',\n  servicio: p.servicio || 'desconocido',\n  estado_nmap: p.estado || 'open'\n}));\n\nreturn [{\n  json: {\n    red_objetivo: redObjetivo,\n    puertos\n  }\n}];"
+      },
+      "id": "df98648d-fe75-405e-b8cb-5ee45a7a9faa",
+      "name": "Formatear Puertos y Servicios",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Arma un mensaje legible con el detalle del fallo de NMAP\nconst err = $input.first().json;\nconst redObjetivo = $('Trigger - Recibe Datos').first().json.ip || 'desconocida';\nconst mensaje = err.error?.message || err.message || JSON.stringify(err);\n\nreturn [{\n  json: {\n    proceso: 'Escaneo NMAP',\n    red_objetivo: redObjetivo,\n    mensaje_error: mensaje,\n    fecha: $now.toFormat('dd/MM/yyyy'),\n    hora: $now.toFormat('HH:mm:ss')\n  }\n}];"
+      },
+      "id": "8c106d5c-4355-4d4f-9b95-044ee4c29e52",
+      "name": "Formatear Error NMAP",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Trigger - Recibe Datos').first().json.user_email }}",
+        "subject": "=Fallo en escaneo Nmap - {{ $json.fecha }}",
+        "message": "=<p>El escaneo NMAP no pudo completarse.</p><p><strong>Fecha/Hora:</strong> {{ $json.fecha }} {{ $json.hora }}</p><p><strong>Detalle del error:</strong> {{ $json.mensaje_error }}</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "bc8e0194-8795-4cc9-964a-b8815d0b43aa",
+      "name": "Notificar Fallo NMAP",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        240,
+        176
+      ],
+      "webhookId": "24d6386e-bf98-4bf1-bce7-022b96cea36a",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "B2zXiivlXG3RI3nc",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "ip"
+            },
+            {
+              "name": "user_email"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -448,
+        16
+      ],
+      "id": "c9143e31-d295-49e3-bee3-b12c9244e6c5",
+      "name": "Trigger - Recibe Datos"
+    },
+    {
+      "parameters": {
+        "errorMessage": "Fallo del escaneo Nmap"
+      },
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        448,
+        176
+      ],
+      "id": "4d16d83c-976b-4521-a488-5b6e6de705f1",
+      "name": "Stop and Error"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Escaneo NMAP": {
+      "main": [
+        [
+          {
+            "node": "Formatear Puertos y Servicios",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Formatear Error NMAP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formatear Error NMAP": {
+      "main": [
+        [
+          {
+            "node": "Notificar Fallo NMAP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trigger - Recibe Datos": {
+      "main": [
+        [
+          {
+            "node": "Escaneo NMAP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notificar Fallo NMAP": {
+      "main": [
+        [
+          {
+            "node": "Stop and Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "3b93d0b3-60cd-4c88-9992-060338d46996",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "79780540aa5eabe7967746d0a3f2987a2e05d12c9094d5aa7183490ab3f05d24"
+  },
+  "nodeGroups": [],
+  "id": "KbBScz8Zq8kwgiNw",
+  "tags": []
+}

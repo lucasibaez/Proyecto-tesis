@@ -1,3 +1,5 @@
+import secrets
+from fastapi import Header
 import httpx
 import time
 import uuid
@@ -9,20 +11,21 @@ from pydantic import BaseModel
 
 from modules.auth.db import get_conn
 from modules.auth.security import get_current_user
+from modules.config import N8N_WEBHOOK_SECRET
 
 router = APIRouter()
 
 # CAMBIO: URL del webhook de n8n — moverla a .env más adelante (N8N_WEBHOOK_URL)
-# N8N_WEBHOOK_URL = "http://host.docker.internal:5678/webhook/iniciar-escaneo"  Nodo publicado
-N8N_WEBHOOK_URL = "http://localhost:5678/webhook-test/iniciar-escaneo"
+N8N_WEBHOOK_URL = "http://localhost:5678/webhook/iniciar-escaneo"
 
 SCANS: dict[str, dict] = {}
 
-SCAN_TIMEOUT_SECONDS = 3 * 60 * 60
+SCAN_TIMEOUT_SECONDS = 9 * 60 * 60  # cubre las 8 h de espera de n8n + Nmap y reporte
 
 
 class ScanRequest(BaseModel):
     network: IPv4Address  # ej. "192.168.1.10"
+    autorizado: bool = False  # declaración de autorización del usuario
 
 
 class ScanFinished(BaseModel):
@@ -48,6 +51,12 @@ def _report_preferences(user: dict) -> tuple[str, bool]:
 
 @router.post("/start")
 def start_scan(payload: ScanRequest, user: dict = Depends(get_current_user)):
+    if not payload.autorizado:
+        raise HTTPException(
+            status_code=422,
+            detail="Debés declarar que tenés autorización para escanear esta IP",
+        )
+
     ip = payload.network
 
     if ip.is_unspecified or ip.is_multicast or ip.is_reserved:
@@ -78,7 +87,7 @@ def start_scan(payload: ScanRequest, user: dict = Depends(get_current_user)):
     }
 
     try:
-        response = httpx.post(N8N_WEBHOOK_URL, json=n8n_payload, timeout=5.0)
+        response = httpx.post(N8N_WEBHOOK_URL, json=n8n_payload, headers={"X-Webhook-Secret": N8N_WEBHOOK_SECRET}, timeout=5.0)
         response.raise_for_status()
     except httpx.HTTPError as e:
         print(f"Error al llamar al webhook de n8n: {e}")
@@ -104,7 +113,13 @@ def get_scan_status(scan_id: uuid.UUID, user: dict = Depends(get_current_user)):
     return {"scan_id": key, "status": scan["status"]}
 
 @router.post("/{scan_id}/finish")
-def finish_scan(scan_id: uuid.UUID, payload: ScanFinished):
+def finish_scan(
+    scan_id: uuid.UUID,
+    payload: ScanFinished,
+    x_webhook_secret: str | None = Header(default=None),
+):
+    if not N8N_WEBHOOK_SECRET or not x_webhook_secret or not secrets.compare_digest(x_webhook_secret, N8N_WEBHOOK_SECRET):
+        raise HTTPException(status_code=403, detail="No autorizado")
     key = str(scan_id)
     scan = SCANS.get(key)
     if scan is None:

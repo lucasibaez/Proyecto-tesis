@@ -1,0 +1,593 @@
+{
+  "name": "Orquestador",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "iniciar-escaneo",
+        "authentication": "headerAuth",
+        "options": {}
+      },
+      "id": "a35303ff-b1a5-40ba-b1ba-8aa812eef471",
+      "name": "Webhook - Iniciar Escaneo",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -1280,
+        112
+      ],
+      "webhookId": "iniciar-escaneo",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "eFwzxCMmdSQYhgGA",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f63b3b0b-5fbb-4cdd-b6b8-2d1443163e74",
+              "name": "ID escaneo",
+              "value": "={{ $json.body.scan_id }}",
+              "type": "string"
+            },
+            {
+              "id": "291d003f-9c3b-4acb-a3c1-fc15d403d895",
+              "name": "ip",
+              "value": "={{ $json.body.target_ip }}",
+              "type": "string"
+            },
+            {
+              "id": "c9875989-7c64-40b9-8463-eac1b421e910",
+              "name": "Hora de Inicio",
+              "value": "={{ $json.body.started_at }}",
+              "type": "string"
+            },
+            {
+              "id": "8734b623-6681-483b-8c6b-e043f7486a3a",
+              "name": "Host",
+              "value": "={{ $json.headers.host }}",
+              "type": "string"
+            },
+            {
+              "id": "02f4db51-a283-4c01-a12c-c844cf63f503",
+              "name": "user_email",
+              "value": "={{ $json.body.user_email }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "71ccd9f7-fb8d-4c3a-bfb2-b9f8f20fa5dc",
+      "name": "Datos Generales del Escaneo",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1072,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "KbBScz8Zq8kwgiNw",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/KbBScz8Zq8kwgiNw",
+          "cachedResultName": "Sub-Workflow - Escaneo NMAP"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ip": "={{ $json.ip }}",
+            "user_email": "={{ $('Datos Generales del Escaneo').first().json.user_email }}"
+          },
+          "matchingColumns": [
+            "ip"
+          ],
+          "schema": [
+            {
+              "id": "ip",
+              "displayName": "ip",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "user_email",
+              "displayName": "user_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "id": "5a532093-4fba-4f4f-9bc1-02ee088f0f4c",
+      "name": "Ejecutar Sub-Workflow NMAP",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        -848,
+        112
+      ],
+      "notesInFlow": true,
+      "onError": "continueErrorOutput",
+      "notes": "Despues de importar los 3 archivos, abrir este nodo y volver a seleccionar 'Sub-Workflow - Escaneo NMAP' en workflowId (el ID cambia al importar)."
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c2",
+              "name": "puertos",
+              "type": "array",
+              "value": "={{ $json.puertos }}"
+            },
+            {
+              "id": "89d655de-cf21-4418-ba63-9634fc8b4ce1",
+              "name": "red_objetivo",
+              "value": "={{ $json.red_objetivo }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "eb7b1f08-c1d5-403b-9b30-4ac45e38caf2",
+      "name": "Armar Entrada para OpenVAS",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -640,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "uljUXTDoiJpxJDL1",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/uljUXTDoiJpxJDL1",
+          "cachedResultName": "Sub-Workflow - Escaneo OpenVAS"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "IP": "={{ $json.red_objetivo }}",
+            "Puertos": "={{ $json.puertos }}",
+            "user_email": "={{ $('Datos Generales del Escaneo').first().json.user_email }}"
+          },
+          "matchingColumns": [
+            "IP"
+          ],
+          "schema": [
+            {
+              "id": "IP",
+              "displayName": "IP",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "Puertos",
+              "displayName": "Puertos",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "array",
+              "removed": false
+            },
+            {
+              "id": "user_email",
+              "displayName": "user_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "id": "72d15d87-5470-4aee-904a-2b493089ac49",
+      "name": "Ejecutar Sub-Workflow OpenVAS",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        -432,
+        112
+      ],
+      "notesInFlow": true,
+      "alwaysOutputData": false,
+      "retryOnFail": false,
+      "onError": "continueErrorOutput",
+      "notes": "Despues de importar los 3 archivos, abrir este nodo y volver a seleccionar 'Sub-Workflow - Escaneo OpenVAS' en workflowId (el ID cambia al importar)."
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH e AS (\n    INSERT INTO escaneos (scan_id, hora_inicio, usuario_id, target_ip)\n    VALUES ($1::uuid, $2::timestamptz, $11::uuid, $12::inet)\n    ON CONFLICT (scan_id) DO NOTHING\n)\nINSERT INTO puertos_escaneo\n    (scan_id, puerto, protocolo, servicio, estado, cvss, severidad, total_hallazgos, cves)\nVALUES\n    ($1::uuid, $3::int, $4, $5, $6, $7::numeric, $8, $9::int,\n     ARRAY(SELECT jsonb_array_elements_text($10::jsonb)))\nON CONFLICT (scan_id, puerto, protocolo) DO UPDATE SET\n    servicio        = EXCLUDED.servicio,\n    estado          = EXCLUDED.estado,\n    cvss            = EXCLUDED.cvss,\n    severidad       = EXCLUDED.severidad,\n    total_hallazgos = EXCLUDED.total_hallazgos,\n    cves            = EXCLUDED.cves;",
+        "options": {
+          "queryReplacement": "={{ [ $json.scan_id, $json.hora_inicio, $json.puerto, $json.protocolo, $json.servicio, $json.estado, $json.cvss, $json.severidad, $json.total_hallazgos, JSON.stringify($json.cves), $('Webhook - Iniciar Escaneo').first().json.body.user_id, $('Webhook - Iniciar Escaneo').first().json.body.target_ip ] }}"
+        }
+      },
+      "id": "658d6e60-98d2-4e54-84f7-3c2595995ae8",
+      "name": "Guardar en PostgreSQL",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        0,
+        0
+      ],
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "postgres": {
+          "id": "fNo0naCLf4WhUae2",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Arma un mensaje legible con el detalle del fallo al guardar en PostgreSQL\nconst err = $input.first().json;\nconst datosGenerales = $('Datos Generales del Escaneo').first().json;\nconst mensaje = err.error?.message || err.message || JSON.stringify(err);\n\nreturn [{\n  json: {\n    proceso: 'Guardado en PostgreSQL',\n    empresa: datosGenerales.empresa,\n    red_objetivo: datosGenerales.red_objetivo,\n    mensaje_error: mensaje,\n    fecha: $now.toFormat('yyyy-MM-dd HH:mm:ss'),\n    hora: $now.toFormat('yyyy-MM-dd HH:mm:ss')\n  }\n}];"
+      },
+      "id": "8da4327c-7e4b-44b3-83b7-6d170b430462",
+      "name": "Formatear Error Postgres",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Datos Generales del Escaneo').first().json.user_email }}",
+        "subject": "=Fallo en escaneo PostgreSQL- {{ $json.fecha }}",
+        "message": "=<p>No se pudieron guardar los resultados del escaneo en PostgreSQL.</p><p><strong>Empresa:</strong> {{ $json.empresa }}</p><p><strong>Fecha/Hora:</strong> {{ $json.fecha }} {{ $json.hora }}</p><p><strong>Detalle del error:</strong> {{ $json.mensaje_error }}</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "35d2e117-54b9-48dd-b988-ef51b2bac5f4",
+      "name": "Notificar Fallo Postgres",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        416,
+        16
+      ],
+      "webhookId": "a39bfd66-5df5-447e-92a7-78d390ea715c",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "B2zXiivlXG3RI3nc",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Datos Generales del Escaneo').first().json.user_email }}",
+        "subject": "={{ $json.asunto }}",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "8e566e68-41c7-46c1-8013-e5e83277d779",
+      "name": "Enviar Reporte por Gmail",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        192,
+        272
+      ],
+      "webhookId": "c7302f8b-5761-4422-8b3b-b4c3a902247c",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "B2zXiivlXG3RI3nc",
+          "name": "Gmail account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Completa cada puerto devuelto por OpenVAS con los datos que necesitan Postgres y el mail\nconst dg = $('Datos Generales del Escaneo').first().json;\n\n// --- Umbrales de severidad (único lugar donde se definen) ---\nconst UMBRAL_ALTO = 7;\nconst UMBRAL_MEDIO = 4;\n\n// Respaldo de nombres de servicio cuando Nmap no los identificó\nconst SERVICIOS_CONOCIDOS = {\n  '21': 'ftp', '22': 'ssh', '23': 'telnet', '25': 'smtp', '53': 'dns',\n  '80': 'http', '110': 'pop3', '111': 'rpcbind', '135': 'msrpc',\n  '139': 'netbios-ssn', '143': 'imap', '443': 'https', '445': 'microsoft-ds',\n  '512': 'exec', '513': 'login', '514': 'shell', '1099': 'java-rmi',\n  '1524': 'ingreslock', '2049': 'nfs', '2121': 'ccproxy-ftp',\n  '3306': 'mysql', '3389': 'ms-wbt-server', '5432': 'postgresql',\n  '5900': 'vnc', '6000': 'x11', '6667': 'irc', '8009': 'ajp13',\n  '8080': 'http-proxy', '8180': 'http-alt',\n};\n\n// --- Servicio ---\nconst s = String($json.servicio ?? '').trim().toLowerCase();\nconst servicio = (s && s !== 'desconocido' && s !== 'unknown')\n  ? $json.servicio\n  : (SERVICIOS_CONOCIDOS[String($json.puerto)] ?? 'desconocido');\n\n// --- Severidad ---\nconst cvss = Number($json.cvss) || 0;\nlet severidad = null; // null = sin hallazgos\nif ($json.es_critico === true) severidad = 'critico';\nelse if (cvss >= UMBRAL_ALTO) severidad = 'alto';\nelse if (cvss >= UMBRAL_MEDIO) severidad = 'medio';\nelse if (cvss > 0 || Number($json.total_hallazgos) > 0) severidad = 'bajo';\n\n// --- Datos del escaneo ---\nconst horaInicio = dg['Hora de Inicio'];\n\nreturn {\n  json: {\n    ...$json,\n    servicio,\n    severidad,\n    scan_id: dg['ID escaneo'],\n    fecha_escaneo: String(horaInicio ?? '').slice(0, 10), // YYYY-MM-DD\n    hora_inicio: horaInicio\n  }\n};"
+      },
+      "id": "b5da9784-57c0-4dc7-921f-c5f5c3072bcc",
+      "name": "Datos Terminados",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -208,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const NIVELES = [\n  { key: 'critico', label: 'Crítico', color: '#d32f2f', bg: '#fdecea' },\n  { key: 'alto',    label: 'Alto',    color: '#ef6c00', bg: '#fff3e0' },\n  { key: 'medio',   label: 'Medio',   color: '#f9a825', bg: '#fffde7' },\n  { key: 'bajo',    label: 'Bajo',    color: '#2e7d32', bg: '#e8f5e9' },\n];\n\nconst puertos = $input.all().map(i => i.json);\nconst orden = puertos.find(p => p.scan_id)?.scan_id ?? 'N/D';\n\n// Fecha y hora de inicio, en horario de Mendoza (el dato llega en UTC)\nconst inicioRaw = puertos.find(p => p.hora_inicio)?.hora_inicio;\nlet fechaTxt = '-', horaTxt = '-';\nif (inicioRaw) {\n  const d = new Date(String(inicioRaw).replace(/(\\.\\d{3})\\d+/, '$1'));\n  if (!isNaN(d)) {\n    const tz = 'America/Argentina/Mendoza';\n    fechaTxt = d.toLocaleDateString('es-AR', { timeZone: tz, day: '2-digit', month: '2-digit', year: 'numeric' });\n    horaTxt = d.toLocaleTimeString('es-AR', { timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });\n  }\n}\n\nconst esc = s => String(s ?? '').replace(/[&<>\"]/g,\n  c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;' }[c]));\n\nconst grupos = { critico: [], alto: [], medio: [], bajo: [] };\nlet sinHallazgos = 0;\nfor (const p of puertos) (grupos[p.severidad] ?? (sinHallazgos++, [])).push?.(p);\nfor (const k in grupos) grupos[k].sort((a, b) => (b.cvss || 0) - (a.cvss || 0));\nconst afectados = puertos.length - sinHallazgos;\n\n// Puertos sin hallazgos: se listan hasta 30 y se indica cuántos quedan afuera\nconst limpios = puertos.filter(p => !p.severidad)\n  .map(p => `${esc(p.puerto)}/${esc(p.protocolo)} (${esc(p.servicio)})`);\nconst limpiosTxt = limpios.slice(0, 30).join(', ')\n  + (limpios.length > 30 ? ` (+${limpios.length - 30} más)` : '');\n\n// Devuelve la lista de CVEs como texto, o '' si no hay\nconst cvesTxt = p => {\n  if (!Array.isArray(p.cves) || !p.cves.length) return '';\n  const l = p.cves.map(c => (typeof c === 'string' ? c : (c.id || c.cve || c.name || JSON.stringify(c))));\n  return esc(l.slice(0, 3).join(', ')) + (l.length > 3 ? ` (+${l.length - 3})` : '');\n};\n\n// Tarjetas de severidad: 4 celdas de 25% que siempre entran en pantalla\nconst badges = NIVELES.map(n => `\n  <td width=\"25%\" align=\"center\" valign=\"top\" style=\"padding:3px;\">\n    <div style=\"background:${n.bg};border:1px solid ${n.color};border-radius:8px;padding:8px 2px;\">\n      <div style=\"font-size:22px;font-weight:bold;line-height:1.2;color:${n.color};\">${grupos[n.key].length}</div>\n      <div style=\"font-size:10px;color:${n.color};text-transform:uppercase;letter-spacing:.3px;\">${n.label}</div>\n    </div>\n  </td>`).join('');\n\nconst secciones = NIVELES.map(n => {\n  const lista = grupos[n.key];\n  if (!lista.length) return '';\n  const filas = lista.map(p => {\n    const cves = cvesTxt(p);\n    return `\n    <tr>\n      <td style=\"padding:8px 6px;${cves ? '' : 'border-bottom:1px solid #eee;'}font-weight:bold;word-break:break-word;\">${esc(p.puerto)}/${esc(p.protocolo)}</td>\n      <td style=\"padding:8px 6px;${cves ? '' : 'border-bottom:1px solid #eee;'}word-break:break-word;\">${esc(p.servicio)}</td>\n      <td style=\"padding:8px 6px;${cves ? '' : 'border-bottom:1px solid #eee;'}text-align:center;\">\n        <span style=\"background:${n.color};color:#fff;border-radius:4px;padding:2px 8px;font-size:12px;\">${esc(p.cvss ?? '-')}</span>\n      </td>\n      <td style=\"padding:8px 6px;${cves ? '' : 'border-bottom:1px solid #eee;'}text-align:center;\">${esc(p.total_hallazgos ?? 0)}</td>\n    </tr>${cves ? `\n    <tr>\n      <td colspan=\"4\" style=\"padding:0 6px 8px 6px;border-bottom:1px solid #eee;font-size:12px;color:#555;word-break:break-word;\">\n        <b>CVEs:</b> ${cves}\n      </td>\n    </tr>` : ''}`;\n  }).join('');\n  return `\n  <div style=\"margin-top:20px;\">\n    <div style=\"background:${n.color};color:#fff;padding:8px 12px;border-radius:6px 6px 0 0;font-weight:bold;\">\n      Estado ${n.label.toLowerCase()} (${lista.length} ${lista.length === 1 ? 'puerto' : 'puertos'})\n    </div>\n    <table width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" style=\"width:100%;table-layout:fixed;border:1px solid ${n.color};border-top:none;font-size:13px;\">\n      <colgroup>\n        <col width=\"28%\"><col width=\"28%\"><col width=\"18%\"><col width=\"26%\">\n      </colgroup>\n      <tr style=\"background:${n.bg};text-align:left;\">\n        <th style=\"padding:8px 6px;\">Puerto</th>\n        <th style=\"padding:8px 6px;\">Servicio</th>\n        <th style=\"padding:8px 6px;text-align:center;\">CVSS</th>\n        <th style=\"padding:8px 6px;text-align:center;\">Hallazgos</th>\n      </tr>\n      ${filas}\n    </table>\n  </div>`;\n}).join('');\n\nconst lineaResumen = NIVELES.map(n =>\n  `<span style=\"color:${n.color};font-weight:bold;white-space:nowrap;\">${n.label}: ${grupos[n.key].length}</span>`\n).join(' &nbsp;|&nbsp; ');\n\nconst html = `\n<div style=\"font-family:Arial,Helvetica,sans-serif;width:100%;max-width:720px;margin:auto;color:#222;box-sizing:border-box;\">\n  <div style=\"background:#1e293b;color:#fff;padding:16px;border-radius:8px 8px 0 0;\">\n    <div style=\"font-size:20px;font-weight:bold;\">Reporte de escaneo de vulnerabilidades</div>\n    <div style=\"font-size:13px;opacity:.8;margin-top:4px;word-break:break-all;\">Número de orden: ${esc(orden)}</div>\n  </div>\n  <div style=\"border:1px solid #ddd;border-top:none;padding:16px;border-radius:0 0 8px 8px;box-sizing:border-box;\">\n    <div style=\"font-size:13px;color:#555;margin-bottom:10px;\">\n      Fecha: ${fechaTxt} &nbsp;·&nbsp; Hora de inicio: ${horaTxt}\n    </div>\n    <div style=\"font-size:16px;margin-bottom:6px;\">\n      <b>Puertos afectados: ${afectados}</b>\n      <span style=\"color:#777;font-size:13px;\">(de ${puertos.length} analizados)</span>\n    </div>\n    <div style=\"font-size:14px;margin-bottom:12px;\">Estado de los servicios: ${lineaResumen}</div>\n    <table width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" style=\"width:100%;table-layout:fixed;\"><tr>${badges}</tr></table>\n    ${secciones || '<p>No se encontraron puertos con hallazgos.</p>'}\n    ${limpios.length ? `<p style=\"margin-top:20px;font-size:12px;color:#777;word-break:break-word;\"><b>Puertos sin hallazgos (${limpios.length}):</b> ${limpiosTxt}</p>` : ''}\n  </div>\n</div>`;\n\nreturn [{ json: { asunto: `Resultado del escaneo, número de orden: ${orden}`, html } }];"
+      },
+      "id": "eb05bc0d-4e38-4e39-8fe3-0ab1a7cbe5c5",
+      "name": "Elavoracion de Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=http://host.docker.internal:8000/scans/{{ $('Datos Terminados').first().json.scan_id }}/finish",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{ \"status\": \"completed\" }",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        432,
+        272
+      ],
+      "id": "62d382fd-e4d6-4237-8744-209ec8041750",
+      "name": "Finalizar flujo exitoso",
+      "executeOnce": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "eFwzxCMmdSQYhgGA",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "errorMessage": "El escaneo finalizó con fallo"
+      },
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        512,
+        688
+      ],
+      "id": "e60aeab4-a2b6-48f4-856a-3d8664b349e9",
+      "name": "Stop and Error"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=http://host.docker.internal:8000/scans/{{ $('Datos Generales del Escaneo').first().json['ID escaneo'] }}/finish",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{ \"status\": \"failed\" }",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        176,
+        688
+      ],
+      "id": "f46df239-0759-42d2-b630-6980bd58a1de",
+      "name": "Finalizar flujo fallido",
+      "executeOnce": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "eFwzxCMmdSQYhgGA",
+          "name": "Header Auth account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook - Iniciar Escaneo": {
+      "main": [
+        [
+          {
+            "node": "Datos Generales del Escaneo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datos Generales del Escaneo": {
+      "main": [
+        [
+          {
+            "node": "Ejecutar Sub-Workflow NMAP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ejecutar Sub-Workflow NMAP": {
+      "main": [
+        [
+          {
+            "node": "Armar Entrada para OpenVAS",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Finalizar flujo fallido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar Entrada para OpenVAS": {
+      "main": [
+        [
+          {
+            "node": "Ejecutar Sub-Workflow OpenVAS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ejecutar Sub-Workflow OpenVAS": {
+      "main": [
+        [
+          {
+            "node": "Datos Terminados",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Finalizar flujo fallido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar en PostgreSQL": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Formatear Error Postgres",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formatear Error Postgres": {
+      "main": [
+        [
+          {
+            "node": "Notificar Fallo Postgres",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar Reporte por Gmail": {
+      "main": [
+        [
+          {
+            "node": "Finalizar flujo exitoso",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Finalizar flujo fallido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datos Terminados": {
+      "main": [
+        [
+          {
+            "node": "Guardar en PostgreSQL",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Elavoracion de Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Elavoracion de Email": {
+      "main": [
+        [
+          {
+            "node": "Enviar Reporte por Gmail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notificar Fallo Postgres": {
+      "main": [
+        [
+          {
+            "node": "Finalizar flujo fallido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Finalizar flujo fallido": {
+      "main": [
+        [
+          {
+            "node": "Stop and Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "edee5bc0-c7ff-4c12-b791-9185abd6e136",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "79780540aa5eabe7967746d0a3f2987a2e05d12c9094d5aa7183490ab3f05d24"
+  },
+  "nodeGroups": [],
+  "id": "lIjrtIBDNwJEkLC7",
+  "tags": []
+}

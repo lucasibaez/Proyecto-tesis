@@ -1,0 +1,420 @@
+{
+  "name": "Sub-Workflow - Escaneo OpenVAS",
+  "nodes": [
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://openvas-api:8002/scan",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "target_hosts",
+              "value": "={{ $('Trigger - Red y puertos').item.json.IP }}"
+            },
+            {
+              "name": "callback_url",
+              "value": "={{ $json.debug_url }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 600000
+        }
+      },
+      "id": "c955872f-f9c7-4aee-97d7-c4e4fefae109",
+      "name": "Escaneo OpenVAS",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1024,
+        48
+      ],
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Arma un mensaje legible con el detalle del fallo de OpenVAS\nconst err = $input.first().json;\nconst datosEntrada = $('Trigger - Red y puertos').first().json;\nconst redObjetivo = datosEntrada.IP || 'desconocida';\nconst mensaje = err.error?.message || err.message || JSON.stringify(err);\n\nreturn [{\n  json: {\n    proceso: 'Escaneo OpenVAS',\n    red_objetivo: redObjetivo,\n    mensaje_error: mensaje,\n    fecha: $now.toFormat('dd/MM/yyyy'),\n    hora: $now.toFormat('HH:mm:ss')\n  }\n}];"
+      },
+      "id": "4d3ba383-c4fe-4481-8a93-9f640809a543",
+      "name": "Formatear Error OpenVAS",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -640,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Trigger - Red y puertos').first().json.user_email }}",
+        "subject": "=Fallo en escaneo OpenVAS - {{ $json.fecha }}",
+        "message": "=<p>El escaneo OpenVAS no pudo completarse.</p><p><strong>Fecha/Hora:</strong> {{ $json.fecha }} {{ $json.hora }}</p><p><strong>Detalle del error:</strong> {{ $json.mensaje_error }}</p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "412949ad-a31c-4b8e-804e-547aa9c69602",
+      "name": "Notificar Fallo OpenVAS",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        -432,
+        320
+      ],
+      "webhookId": "27fb4c3e-db0d-4fb6-b244-24ae4295359a",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "B2zXiivlXG3RI3nc",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "IP"
+            },
+            {
+              "name": "Puertos",
+              "type": "array"
+            },
+            {
+              "name": "user_email"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -1392,
+        48
+      ],
+      "id": "d3cdb845-8ccf-4798-97e1-94fbb8d3b576",
+      "name": "Trigger - Red y puertos"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"debug_url\": \"{{ $execution.resumeUrl }}\",\n  \"my_field_2\": 1\n}\n",
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -1216,
+        48
+      ],
+      "id": "00667753-1bba-4fce-a7bf-ba1e0fc62deb",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "url": "=http://openvas-api:8002/scan/{{ $('Escaneo OpenVAS').item.json.task_id }}/status",
+        "options": {}
+      },
+      "id": "a9d4d0e7-3322-4302-944e-0ffc27a35734",
+      "name": "Consultar estado",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -480,
+        32
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "cond-done",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "Done",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Terminado"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "cond-stopped",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "Stopped",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  },
+                  {
+                    "id": "cond-interrupted",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "Interrupted",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  },
+                  {
+                    "id": "cond-stop-requested",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "Stop Requested",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  },
+                  {
+                    "id": "cond-max-iter",
+                    "leftValue": "={{ $runIndex }}",
+                    "rightValue": 480,
+                    "operator": {
+                      "type": "number",
+                      "operation": "gte"
+                    }
+                  }
+                ],
+                "combinator": "or"
+              },
+              "renameOutput": true,
+              "outputKey": "Fallo o tiempo agotado"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "En curso"
+        }
+      },
+      "id": "02dff88f-a2b7-4a74-b4be-16dab0b4fa19",
+      "name": "Estado del escaneo",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -272,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=http://openvas-api:8002/scan/{{ $('Escaneo OpenVAS').item.json.task_id }}/results",
+        "options": {}
+      },
+      "id": "2804f072-1e53-48e5-8034-33fd10bd0d9c",
+      "name": "Obtener resultados",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 1,
+        "unit": "minutes"
+      },
+      "id": "74c489fa-aeee-4615-878f-df0d4b6e2d85",
+      "name": "Esperar 1 min",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -688,
+        32
+      ],
+      "webhookId": "a1b2c3d4-0001-4000-8000-0000000000a1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Cruza los puertos que detectó Nmap con los hallazgos reales de OpenVAS y\n// devuelve un item por puerto al workflow padre.\n// Los hallazgos de nivel host (general/tcp, general/icmp) se conservan con\n// puerto 0 para que lleguen a la base y al reporte.\n\nconst respuesta = $input.first().json;\nconst hallazgos = respuesta.results || [];\n\n// Puertos originales de Nmap, tal como entraron al sub-workflow.\nconst entrada = $('Trigger - Red y puertos').first().json;\nconst puertosNmap = entrada.Puertos || entrada.puertos || [];\n\n// Agrupa los hallazgos por \"puerto/protocolo\" (ej: \"445/tcp\").\n// Los del host completo (\"general/tcp\", \"general/icmp\") se agrupan como puerto 0.\nconst porPuerto = {};\nfor (const h of hallazgos) {\n  let [num, proto] = String(h.port || '').split('/');\n  if (num === 'general') num = '0';\n  if (!num || isNaN(Number(num))) continue;\n  const clave = `${num}/${proto || 'tcp'}`;\n  const sev = parseFloat(h.severity_cvss) || 0;\n\n  if (!porPuerto[clave]) porPuerto[clave] = { cvss: 0, total: 0, cves: new Set() };\n  const g = porPuerto[clave];\n  g.cvss = Math.max(g.cvss, sev);\n  if (sev > 0) g.total += 1;\n  const lista = Array.isArray(h.cves)\n    ? h.cves\n    : (h.cve && h.cve !== 'NOCVE' ? String(h.cve).split(',') : []);\n  lista.map((c) => String(c).trim()).filter(Boolean).forEach((c) => g.cves.add(c));\n}\n\nfunction armar(puerto, protocolo, servicio, estadoNmap, datos) {\n  const cvss = datos ? datos.cvss : 0;\n  const total = datos ? datos.total : 0;\n  return {\n    json: {\n      puerto: String(puerto),\n      protocolo,\n      servicio,\n      estado_nmap: estadoNmap ?? null,\n      cvss,\n      es_critico: cvss >= 9,\n      estado: total > 0 ? 'vulnerable' : 'sin_hallazgos',\n      total_hallazgos: total,\n      cves: datos ? Array.from(datos.cves) : [],\n    },\n  };\n}\n\nconst vistos = new Set();\nconst salida = puertosNmap.map((p) => {\n  const protocolo = p.protocolo || 'tcp';\n  const clave = `${p.puerto}/${protocolo}`;\n  vistos.add(clave);\n  return armar(p.puerto, protocolo, p.servicio || 'desconocido', p.estado_nmap, porPuerto[clave]);\n});\n\n// Puertos que solo encontró OpenVAS (Nmap no los había listado) y\n// hallazgos de nivel host (puerto 0).\nfor (const clave of Object.keys(porPuerto)) {\n  if (vistos.has(clave)) continue;\n  const [num, proto] = clave.split('/');\n  const servicio = num === '0' ? `host (general/${proto})` : 'desconocido';\n  salida.push(armar(num, proto, servicio, null, porPuerto[clave]));\n}\n\nreturn salida;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "73f01a19-332e-4925-9027-0bf2b42aaef9",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "errorMessage": "Fallo del escaneo OpenVAS"
+      },
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        -224,
+        320
+      ],
+      "id": "6d0ef239-1c67-461b-ab21-56e83a8559b0",
+      "name": "Stop and Error"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Escaneo OpenVAS": {
+      "main": [
+        [
+          {
+            "node": "Esperar 1 min",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Formatear Error OpenVAS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formatear Error OpenVAS": {
+      "main": [
+        [
+          {
+            "node": "Notificar Fallo OpenVAS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trigger - Red y puertos": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Escaneo OpenVAS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consultar estado": {
+      "main": [
+        [
+          {
+            "node": "Estado del escaneo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Estado del escaneo": {
+      "main": [
+        [
+          {
+            "node": "Obtener resultados",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Formatear Error OpenVAS",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Esperar 1 min",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Obtener resultados": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esperar 1 min": {
+      "main": [
+        [
+          {
+            "node": "Consultar estado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notificar Fallo OpenVAS": {
+      "main": [
+        [
+          {
+            "node": "Stop and Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "cce4033b-59ed-4896-9c61-83bccb382c76",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "79780540aa5eabe7967746d0a3f2987a2e05d12c9094d5aa7183490ab3f05d24"
+  },
+  "nodeGroups": [],
+  "id": "uljUXTDoiJpxJDL1",
+  "tags": []
+}

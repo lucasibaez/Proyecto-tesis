@@ -21,7 +21,7 @@ export async function startScanRequest(
   const response = await fetch(`${API_URL}/scans/start`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...authHeaders() },
-    body: JSON.stringify({ network }),
+    body: JSON.stringify({ network, autorizado: true }),
   });
 
   if (response.status === 401) throw new Error('UNAUTHORIZED');

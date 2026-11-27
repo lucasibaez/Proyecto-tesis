@@ -43,7 +43,10 @@ def get_current_user(
     if creds is None:
         raise HTTPException(401, "Necesitás iniciar sesión", headers=headers)
     try:
-        data = jwt.decode(creds.credentials, JWT_SECRET, algorithms=[ALGORITHM])
+        try:
+            data = jwt.decode(creds.credentials, JWT_SECRET, algorithms=[ALGORITHM])
+        except jwt.PyJWTError:
+            raise HTTPException(401, "Sesión inválida o vencida")
     except jwt.ExpiredSignatureError:
         raise HTTPException(401, "Tu sesión expiró", headers=headers)
     except jwt.InvalidTokenError:

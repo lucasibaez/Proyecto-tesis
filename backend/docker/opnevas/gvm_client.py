@@ -280,7 +280,7 @@ def get_task_results(task_id: str) -> dict:
 
         response = gmp.get_report(
             report_id,
-            filter_string="min_qod=0",
+            filter_string="min_qod=70",
             ignore_pagination=True,
             details=True,
         )

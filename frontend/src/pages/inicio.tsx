@@ -20,6 +20,7 @@ export default function Inicio({
   onSessionExpired,
 }: InicioProps) {
   const [targetIp, setTargetIp] = useState('');
+  const [autorizado, setAutorizado] = useState(false);
 
   const {
     isScanning,
@@ -32,7 +33,7 @@ export default function Inicio({
   const isIpValid = IPV4_REGEX.test(trimmedIp);
 
   function handleScanClick() {
-    if (isScanning || !isIpValid) return;
+    if (isScanning || !isIpValid || !autorizado) return;
 
     // Sin sesión: se abre el modal de login en vez de escanear
     if (!isLoggedIn) {
@@ -65,6 +66,18 @@ export default function Inicio({
         disabled={isScanning}
       />
 
+      {/* Declaración de autorización */}
+      <label className="flex max-w-[46ch] items-start gap-2 text-left text-[13px] text-[var(--muted)]">
+        <input
+          type="checkbox"
+          checked={autorizado}
+          onChange={(event) => setAutorizado(event.target.checked)}
+          disabled={isScanning}
+          className="mt-[3px]"
+        />
+        <span>Declaro que soy responsable de esta dirección IP o que tengo autorización escrita para escanearla.</span>
+      </label>
+
       {/* Radar */}
       <div
         onKeyDown={(event) => {
@@ -75,7 +88,7 @@ export default function Inicio({
       >
         <Radar
           isScanning={isScanning}
-          disabled={!isIpValid || isScanning}
+          disabled={!isIpValid || isScanning || !autorizado}
           onStart={handleScanClick}
         />
       </div>

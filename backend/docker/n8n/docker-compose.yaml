@@ -4,6 +4,9 @@ services:
     container_name: vulnerability-n8n
     restart: unless-stopped
 
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
     ports:
       - "5678:5678"
 
